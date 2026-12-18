@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Block files > 5 MB and data formats from being committed.
+max=$((5 * 1024 * 1024))
+bad=0
+while IFS= read -r f; do
+  [ -f "$f" ] || continue
+  size=$(wc -c < "$f")
+  if [ "$size" -gt "$max" ]; then
+    echo "BLOCKED (> 5 MB): $f"; bad=1
+  fi
+  case "$f" in
+    *.parquet|*.h5|*.sqlite|*.csv.gz|*.npy|*.pkl)
+      echo "BLOCKED (data file): $f"; bad=1 ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=AM)
+[ "$bad" -eq 0 ] || echo "Remove these with: git restore --staged <file>"
+exit "$bad"
